@@ -1,28 +1,18 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace NhaMinh_API.Entities
+namespace NhaMinh.API.Entities
 {
     public class User
     {
-        [Key]
         public int Id { get; set; }
-
-        [Required, MaxLength(100)]
         public string FullName { get; set; } = string.Empty;
-
-        [Required, MaxLength(100)]
         public string Email { get; set; } = string.Empty;
-
-        [Required]
         public string PasswordHash { get; set; } = string.Empty;
-
-        [MaxLength(15)]
         public string? PhoneNumber { get; set; }
-
-        // Phân quyền: "Customer" hoặc "Admin"
-        [Required, MaxLength(20)]
+        public string? Address { get; set; }
         public string Role { get; set; } = "Customer";
-
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public bool IsActive { get; set; } = true;
+        public DateTime CreatedDate { get; set; }
+        public DateTime? UpdatedDate { get; set; }
+        public bool IsDeleted { get; set; }
     }
 }
+

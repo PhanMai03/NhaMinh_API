@@ -1,10 +1,14 @@
-﻿namespace NhaMinh.Api.Entities;
-
-public class Category
+namespace NhaMinh.API.Entities
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-
-    // Một danh mục có nhiều món nước
-    public List<Drink> Drinks { get; set; } = new();
+    public class Category
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public bool IsActive { get; set; } = true;
+        public DateTime CreatedDate { get; set; }
+        public DateTime? UpdatedDate { get; set; }
+        public bool IsDeleted { get; set; }
+    }
 }
+

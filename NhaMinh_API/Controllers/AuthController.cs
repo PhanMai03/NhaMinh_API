@@ -1,72 +1,26 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NhaMinh_API.DTOs.Auth;
-using NhaMinh_API.Services;
-using System.Security.Claims;
-
-namespace NhaMinh_API.Controllers
+using NhaMinh.API.DTOs;
+using NhaMinh.API.Interfaces;
+namespace NhaMinh.API.Controllers;
+/// <summary>Cung cấp đăng ký, đăng nhập và hồ sơ người dùng.</summary>
+[ApiController, Route("api/auth"), Authorize]
+public class AuthController : ControllerBase
 {
-    [Route("api/auth")]
-    [ApiController]
-    public class AuthController : ControllerBase
+    private readonly IAuthService _authService;
+    public AuthController(IAuthService authService) { _authService = authService; }
+    [HttpPost("register"), AllowAnonymous]
+    public async Task<ActionResult<AuthResponseDto>> Register(RegisterDto request, CancellationToken ct)
+    { return Ok(await _authService.RegisterAsync(request, ct)); }
+    [HttpPost("login"), AllowAnonymous]
+    public async Task<ActionResult<AuthResponseDto>> Login(LoginDto request, CancellationToken ct)
+    { return Ok(await _authService.LoginAsync(request, ct)); }
+    [HttpGet("me")]
+    public async Task<ActionResult<UserProfileDto>> Me(CancellationToken ct)
     {
-        private readonly IAuthService _authService;
-
-        public AuthController(IAuthService authService)
-        {
-            _authService = authService;
-        }
-
-        // POST: api/auth/register
-        [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterDto dto)
-        {
-            try
-            {
-                var result = await _authService.RegisterAsync(dto);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
-
-        // POST: api/auth/login
-        [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginDto dto)
-        {
-            try
-            {
-                var result = await _authService.LoginAsync(dto);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return Unauthorized(new { message = ex.Message });
-            }
-        }
-
-        // GET: api/auth/me (Yêu cầu đăng nhập - có Token hợp lệ)
-        [Authorize]
-        [HttpGet("me")]
-        public IActionResult GetProfile()
-        {
-            return Ok(new
-            {
-                Id = User.FindFirstValue(ClaimTypes.NameIdentifier),
-                FullName = User.FindFirstValue(ClaimTypes.Name),
-                Email = User.FindFirstValue(ClaimTypes.Email),
-                Role = User.FindFirstValue(ClaimTypes.Role)
-            });
-        }
-
-        // GET: api/auth/check-admin (Chỉ tài khoản có Role = "Admin" mới gọi được)
-        [Authorize(Roles = "Admin")]
-        [HttpGet("check-admin")]
-        public IActionResult CheckAdmin()
-        {
-            return Ok(new { message = "Xác thực quyền Admin thành công!" });
-        }
+        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(value, out var userId)) return Unauthorized();
+        return Ok(await _authService.GetProfileAsync(userId, ct));
     }
 }

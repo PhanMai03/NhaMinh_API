@@ -1,19 +1,17 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-
-namespace NhaMinh.Api.Entities;
-
-public class Drink
+namespace NhaMinh.API.Entities
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? Description { get; set; }
-
-    [Column(TypeName = "decimal(18,2)")]
-    public decimal BasePrice { get; set; }
-    public string? ImageUrl { get; set; }
-    public bool IsAvailable { get; set; } = true;
-
-    // Khóa ngoại nối sang bảng Category
-    public int CategoryId { get; set; }
-    public Category? Category { get; set; }
+    public class Drink
+    {
+        public int Id { get; set; }
+        public int CategoryId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public decimal BasePrice { get; set; }
+        public string? ImageUrl { get; set; }
+        public bool IsAvailable { get; set; } = true;
+        public DateTime CreatedDate { get; set; }
+        public DateTime? UpdatedDate { get; set; }
+        public bool IsDeleted { get; set; }
+    }
 }
+
