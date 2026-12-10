@@ -4,7 +4,8 @@ using NhaMinh.API.Interfaces;
 namespace NhaMinh.API.Services;
 public class DrinkService : IDrinkService
 {
-    private readonly IDrinkRepository _drinks; private readonly ICategoryRepository _categories;
+    private readonly IDrinkRepository _drinks; 
+    private readonly ICategoryRepository _categories;
     public DrinkService(IDrinkRepository drinks, ICategoryRepository categories) { _drinks = drinks; _categories = categories; }
     public Task<IReadOnlyList<DrinkDto>> ListAsync(int? categoryId, string? keyword, bool onlyAvailable, CancellationToken ct) { return _drinks.GetAllAsync(categoryId, keyword, onlyAvailable, ct); }
     public async Task<DrinkDto> GetAsync(int id, CancellationToken ct) { return await _drinks.GetByIdAsync(id, ct) ?? throw new AppException("Không tìm thấy món nước.", 404); }
