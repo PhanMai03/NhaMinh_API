@@ -19,6 +19,7 @@ public class DrinkRepository : IDrinkRepository
     public async Task<int> CreateWithSizesAsync(Drink entity, IReadOnlyList<DrinkSize> sizes, CancellationToken ct) { return await SaveAsync(entity, sizes, false, ct); }
     public async Task<bool> UpdateWithSizesAsync(Drink entity, IReadOnlyList<DrinkSize> sizes, CancellationToken ct) { return await SaveAsync(entity, sizes, true, ct) > 0; }
     public async Task<bool> SoftDeleteAsync(int id, CancellationToken ct) { using var c = _factory.CreateConnection(); return await c.ExecuteAsync(new CommandDefinition("UPDATE TBL_DRINKS SET IS_DELETED=1,UPDATED_DATE=GETDATE() WHERE ID=@Id AND IS_DELETED=0; UPDATE TBL_DRINK_SIZES SET IS_DELETED=1,UPDATED_DATE=GETDATE() WHERE DRINK_ID=@Id AND IS_DELETED=0", new { Id = id }, cancellationToken: ct)) > 0; }
+    public async Task<bool> UpdateAvailabilityAsync(int id, bool isAvailable, CancellationToken ct) { using var c = _factory.CreateConnection(); return await c.ExecuteAsync(new CommandDefinition("UPDATE TBL_DRINKS SET IS_AVAILABLE=@IsAvailable,UPDATED_DATE=GETDATE() WHERE ID=@Id AND IS_DELETED=0", new { Id = id, IsAvailable = isAvailable }, cancellationToken: ct)) > 0; }
     private async Task<int> SaveAsync(Drink entity, IReadOnlyList<DrinkSize> sizes, bool update, CancellationToken ct)
     {
         using var c = _factory.CreateConnection(); c.Open(); using var tx = c.BeginTransaction(); try
