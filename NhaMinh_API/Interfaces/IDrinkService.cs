@@ -6,4 +6,5 @@ public interface IDrinkService
     Task<DrinkDto> GetAsync(int id, CancellationToken ct);
     Task SaveAsync(int? id, UpsertDrinkDto request, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);
+    Task UpdateAvailabilityAsync(int id, bool isAvailable, CancellationToken ct);
 }

@@ -8,4 +8,5 @@ public interface IDrinkRepository
     Task<int> CreateWithSizesAsync(Drink entity, IReadOnlyList<DrinkSize> sizes, CancellationToken ct);
     Task<bool> UpdateWithSizesAsync(Drink entity, IReadOnlyList<DrinkSize> sizes, CancellationToken ct);
     Task<bool> SoftDeleteAsync(int id, CancellationToken ct);
+    Task<bool> UpdateAvailabilityAsync(int id, bool isAvailable, CancellationToken ct);
 }

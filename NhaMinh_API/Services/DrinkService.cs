@@ -17,4 +17,9 @@ public class DrinkService : IDrinkService
         if (id.HasValue) { if (!await _drinks.UpdateWithSizesAsync(entity, sizes, ct)) throw new AppException("Không tìm thấy món nước.", 404); } else { await _drinks.CreateWithSizesAsync(entity, sizes, ct); }
     }
     public async Task DeleteAsync(int id, CancellationToken ct) { if (!await _drinks.SoftDeleteAsync(id, ct)) throw new AppException("Không tìm thấy món nước để xóa.", 404); }
+    public async Task UpdateAvailabilityAsync(int id, bool isAvailable, CancellationToken ct)
+    {
+        if (!await _drinks.UpdateAvailabilityAsync(id, isAvailable, ct))
+            throw new AppException("Không tìm thấy món nước.", 404);
+    }
 }

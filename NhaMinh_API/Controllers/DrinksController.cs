@@ -21,4 +21,12 @@ public class DrinksController : ControllerBase
     [HttpDelete("{id:int}"), Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     { await _service.DeleteAsync(id, ct); return NoContent(); }
+    [HttpPatch("{id:int}/availability"), Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateAvailability(int id, UpdateAvailabilityDto request, CancellationToken ct)
+    { await _service.UpdateAvailabilityAsync(id, request.IsAvailable, ct); return Ok(new { id, isAvailable = request.IsAvailable }); }
+}
+
+public sealed class UpdateAvailabilityDto
+{
+    public bool IsAvailable { get; set; }
 }

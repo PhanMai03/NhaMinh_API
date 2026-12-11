@@ -1,0 +1,41 @@
+@baseUrl = https://localhost:7000
+@token = <admin-jwt>
+
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+
+PATCH {{baseUrl}}/api/orders/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Completed", "paymentStatus": "Paid" }
+
+GET {{baseUrl}}/api/products?includeUnavailable=true
+Authorization: Bearer {{token}}
+
+PATCH {{baseUrl}}/api/products/1/availability
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isAvailable": false }
+
+GET {{baseUrl}}/api/tables
+Authorization: Bearer {{token}}
+
+POST {{baseUrl}}/api/tables
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "tableName": "Bàn 07", "status": "Available", "isActive": true }
+
+GET {{baseUrl}}/api/expenses?month=12&year=2026
+Authorization: Bearer {{token}}
+
+POST {{baseUrl}}/api/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Cà phê hạt", "category": "Ingredient", "quantity": "5 kg", "amount": 1250000, "expenseDate": "2026-12-10", "note": "Nhà cung cấp A" }
+
+GET {{baseUrl}}/api/statistics?fromDate=2026-12-01&toDate=2026-12-10
+Authorization: Bearer {{token}}

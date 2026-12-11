@@ -159,7 +159,7 @@ public class OrderService : IOrderService
     public async Task<OrderDto> GetByIdAsync(int id, int requesterUserId, string requesterRole, CancellationToken ct)
     {
         var order = await _orders.GetByIdAsync(id, ct) ?? throw new AppException("Không tìm thấy đơn hàng.", 404);
-        var isPrivileged = requesterRole == RoleCodes.Admin || requesterRole == RoleCodes.Staff;
+        var isPrivileged = RoleCodes.IsEmployee(requesterRole);
         if (!isPrivileged && order.UserId != requesterUserId)
             throw new AppException("Bạn không có quyền xem đơn hàng này.", 403);
         return order;
