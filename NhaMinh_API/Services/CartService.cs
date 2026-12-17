@@ -1,82 +1,10 @@
-using NhaMinh.API.DTOs;
-using NhaMinh.API.Entities;
-using NhaMinh.API.Interfaces;
-
+using Microsoft.EntityFrameworkCore;using NhaMinh.API.Data;using NhaMinh.API.DTOs;using NhaMinh.API.Entities;using NhaMinh.API.Interfaces;
 namespace NhaMinh.API.Services;
-
-public class CartService : ICartService
+public sealed class CartService(AppDbContext db):ICartService
 {
-    private readonly ICartRepository _cart;
-    private readonly IDrinkRepository _drinks;
-    private readonly IToppingRepository _toppings;
-
-    public CartService(ICartRepository cart, IDrinkRepository drinks, IToppingRepository toppings)
-    {
-        _cart = cart;
-        _drinks = drinks;
-        _toppings = toppings;
-    }
-
-    public async Task<CartSummaryDto> GetCartAsync(int userId, CancellationToken ct)
-    {
-        var items = (await _cart.GetByUserIdAsync(userId, ct)).ToList();
-        return new CartSummaryDto
-        {
-            Items = items,
-            TotalQuantity = items.Sum(x => x.Quantity),
-            TotalAmount = items.Sum(x => x.LineTotal)
-        };
-    }
-
-    public async Task<CartSummaryDto> AddItemAsync(int userId, AddCartItemDto request, CancellationToken ct)
-    {
-        var drink = await _drinks.GetByIdAsync(request.DrinkId, ct) ?? throw new AppException("Không tìm thấy món nước.", 404);
-        if (!drink.IsAvailable) throw new AppException("Món nước hiện đang tạm ngưng phục vụ.");
-
-        var normalizedSize = string.IsNullOrWhiteSpace(request.SizeName) ? "M" : request.SizeName.Trim().ToUpperInvariant();
-        if (drink.Sizes.Count > 0 && !drink.Sizes.Any(s => s.SizeName.Equals(normalizedSize, StringComparison.OrdinalIgnoreCase)))
-            throw new AppException("Kích cỡ món nước không hợp lệ.");
-
-        var toppingIds = request.ToppingIds?.Distinct().ToList() ?? new List<int>();
-        if (toppingIds.Count > 0)
-        {
-            var allToppings = (await _toppings.GetAllAsync(true, ct)).ToDictionary(t => t.Id);
-            foreach (var tid in toppingIds)
-            {
-                if (!allToppings.ContainsKey(tid))
-                    throw new AppException($"Topping #{tid} không tồn tại hoặc tạm ngưng.");
-            }
-        }
-
-        var item = new CartItem
-        {
-            UserId = userId,
-            DrinkId = request.DrinkId,
-            SizeName = normalizedSize,
-            IceLevel = string.IsNullOrWhiteSpace(request.IceLevel) ? "100%" : request.IceLevel.Trim(),
-            SugarLevel = string.IsNullOrWhiteSpace(request.SugarLevel) ? "100%" : request.SugarLevel.Trim(),
-            Quantity = request.Quantity
-        };
-
-        await _cart.AddItemAsync(item, toppingIds, ct);
-        return await GetCartAsync(userId, ct);
-    }
-
-    public async Task UpdateQuantityAsync(int userId, int itemId, int quantity, CancellationToken ct)
-    {
-        if (quantity < 1 || quantity > 99) throw new AppException("Số lượng phải từ 1 đến 99.");
-        if (!await _cart.UpdateQuantityAsync(itemId, userId, quantity, ct))
-            throw new AppException("Không tìm thấy món trong giỏ hàng.", 404);
-    }
-
-    public async Task RemoveItemAsync(int userId, int itemId, CancellationToken ct)
-    {
-        if (!await _cart.SoftDeleteItemAsync(itemId, userId, ct))
-            throw new AppException("Không tìm thấy món trong giỏ hàng.", 404);
-    }
-
-    public Task ClearCartAsync(int userId, CancellationToken ct)
-    {
-        return _cart.ClearByUserIdAsync(userId, ct);
-    }
+ public async Task<CartSummaryDto> GetCartAsync(int userId,CancellationToken ct){var rows=await db.CartItems.AsNoTracking().Where(x=>x.UserId==userId&&!x.IsDeleted).Join(db.Drinks.Where(x=>!x.IsDeleted),x=>x.DrinkId,d=>d.Id,(x,d)=>new{x,d}).ToListAsync(ct);var ids=rows.Select(x=>x.x.Id).ToList();var links=await db.CartItemToppings.AsNoTracking().Where(x=>ids.Contains(x.CartItemId)&&!x.IsDeleted).Join(db.Toppings.Where(x=>!x.IsDeleted),x=>x.ToppingId,t=>t.Id,(x,t)=>new{x,t}).ToListAsync(ct);var sizes=await db.DrinkSizes.AsNoTracking().Where(x=>rows.Select(r=>r.x.DrinkId).Contains(x.DrinkId)&&!x.IsDeleted).ToListAsync(ct);var items=rows.Select(r=>{var ts=links.Where(a=>a.x.CartItemId==r.x.Id).Select(a=>new CartItemToppingDto{ToppingId=a.t.Id,ToppingName=a.t.Name,Price=a.t.Price}).ToList();var price=r.d.BasePrice+(sizes.FirstOrDefault(s=>s.DrinkId==r.d.Id&&s.SizeName==r.x.SizeName)?.ExtraPrice??0)+ts.Sum(t=>t.Price);return new CartItemDto{Id=r.x.Id,DrinkId=r.d.Id,DrinkName=r.d.Name,ImageUrl=r.d.ImageUrl,SizeName=r.x.SizeName,IceLevel=r.x.IceLevel,SugarLevel=r.x.SugarLevel,Quantity=r.x.Quantity,UnitPrice=price,LineTotal=price*r.x.Quantity,Toppings=ts};}).ToList();return new CartSummaryDto{Items=items,TotalQuantity=items.Sum(x=>x.Quantity),TotalAmount=items.Sum(x=>x.LineTotal)};}
+ public async Task<CartSummaryDto>AddItemAsync(int userId,AddCartItemDto r,CancellationToken ct){var d=await db.Drinks.FirstOrDefaultAsync(x=>x.Id==r.DrinkId&&!x.IsDeleted,ct)??throw new AppException("Không tìm thấy món nước.",404);if(!d.IsAvailable)throw new AppException("Món nước hiện đang tạm ngưng phục vụ.");var size=string.IsNullOrWhiteSpace(r.SizeName)?"M":r.SizeName.Trim().ToUpperInvariant();if(await db.DrinkSizes.AnyAsync(x=>x.DrinkId==d.Id&&!x.IsDeleted)&&!await db.DrinkSizes.AnyAsync(x=>x.DrinkId==d.Id&&!x.IsDeleted&&x.SizeName==size,ct))throw new AppException("Kích cỡ món nước không hợp lệ.");var tids=r.ToppingIds.Distinct().ToList();if(await db.Toppings.CountAsync(x=>tids.Contains(x.Id)&&x.IsAvailable&&!x.IsDeleted,ct)!=tids.Count)throw new AppException("Topping không tồn tại hoặc tạm ngưng.");var item=new CartItem{UserId=userId,DrinkId=d.Id,SizeName=size,IceLevel=string.IsNullOrWhiteSpace(r.IceLevel)?"100%":r.IceLevel.Trim(),SugarLevel=string.IsNullOrWhiteSpace(r.SugarLevel)?"100%":r.SugarLevel.Trim(),Quantity=r.Quantity,CreatedDate=DateTime.UtcNow};db.CartItems.Add(item);await db.SaveChangesAsync(ct);db.CartItemToppings.AddRange(tids.Select(x=>new CartItemTopping{CartItemId=item.Id,ToppingId=x,CreatedDate=DateTime.UtcNow}));await db.SaveChangesAsync(ct);return await GetCartAsync(userId,ct);}
+ public async Task UpdateQuantityAsync(int userId,int id,int quantity,CancellationToken ct){if(quantity<1||quantity>99)throw new AppException("Số lượng phải từ 1 đến 99.");var x=await db.CartItems.FirstOrDefaultAsync(x=>x.Id==id&&x.UserId==userId&&!x.IsDeleted,ct)??throw new AppException("Không tìm thấy món trong giỏ hàng.",404);x.Quantity=quantity;x.UpdatedDate=DateTime.UtcNow;await db.SaveChangesAsync(ct);}
+ public async Task RemoveItemAsync(int userId,int id,CancellationToken ct){var x=await db.CartItems.FirstOrDefaultAsync(x=>x.Id==id&&x.UserId==userId&&!x.IsDeleted,ct)??throw new AppException("Không tìm thấy món trong giỏ hàng.",404);x.IsDeleted=true;x.UpdatedDate=DateTime.UtcNow;await db.SaveChangesAsync(ct);}
+ public async Task ClearCartAsync(int userId,CancellationToken ct){var xs=await db.CartItems.Where(x=>x.UserId==userId&&!x.IsDeleted).ToListAsync(ct);foreach(var x in xs){x.IsDeleted=true;x.UpdatedDate=DateTime.UtcNow;}await db.SaveChangesAsync(ct);}
 }

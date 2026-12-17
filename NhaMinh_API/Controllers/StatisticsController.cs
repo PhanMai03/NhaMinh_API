@@ -5,7 +5,6 @@ using NhaMinh.API.Interfaces;
 using NhaMinh.API.Services;
 namespace NhaMinh.API.Controllers;
 [ApiController, Authorize(Roles = "Admin")]
-[Route("api/statistics")]
 [Route("api/admin/dashboard")]
 public sealed class StatisticsController : ControllerBase
 {

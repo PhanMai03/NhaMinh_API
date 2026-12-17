@@ -1,24 +1,4 @@
-using NhaMinh.API.DTOs;
-using NhaMinh.API.Entities;
-using NhaMinh.API.Interfaces;
-
+using Microsoft.EntityFrameworkCore;using NhaMinh.API.Data;using NhaMinh.API.DTOs;using NhaMinh.API.Entities;using NhaMinh.API.Interfaces;
 namespace NhaMinh.API.Services;
-
-public sealed class ExpenseService : IExpenseService
-{
-    private static readonly HashSet<string> Categories = new(StringComparer.OrdinalIgnoreCase) { "Ingredient", "Packaging", "Utility", "Salary", "Other" };
-    private readonly IExpenseRepository _repository;
-    public ExpenseService(IExpenseRepository repository) => _repository = repository;
-    public async Task<IReadOnlyList<ExpenseDto>> GetAllAsync(int? month, int? year, string? category, CancellationToken ct)
-    {
-        if (month is < 1 or > 12 || year is < 2000 or > 9999) throw new AppException("Bộ lọc tháng/năm không hợp lệ.");
-        if (!string.IsNullOrWhiteSpace(category) && !Categories.Contains(category)) throw new AppException("Category không hợp lệ.");
-        return (await _repository.GetAllAsync(month, year, category, ct)).Select(Map).ToList();
-    }
-    public async Task<ExpenseDto> GetByIdAsync(int id, CancellationToken ct) => Map(await _repository.GetByIdAsync(id, ct) ?? throw new AppException("Không tìm thấy khoản chi.", 404));
-    public async Task<ExpenseDto> CreateAsync(UpsertExpenseDto request, CancellationToken ct) { var e = Validate(request); e.Id = await _repository.CreateAsync(e, ct); return Map(e); }
-    public async Task<ExpenseDto> UpdateAsync(int id, UpsertExpenseDto request, CancellationToken ct) { var e = Validate(request); e.Id = id; if (!await _repository.UpdateAsync(e, ct)) throw new AppException("Không tìm thấy khoản chi.", 404); return Map(e); }
-    public async Task DeleteAsync(int id, CancellationToken ct) { if (!await _repository.DeleteAsync(id, ct)) throw new AppException("Không tìm thấy khoản chi.", 404); }
-    private static Expense Validate(UpsertExpenseDto r) { if (string.IsNullOrWhiteSpace(r.Title) || !Categories.Contains(r.Category)) throw new AppException("Title và Category là bắt buộc; Category phải là Ingredient, Packaging, Utility, Salary hoặc Other."); return new Expense { Title = r.Title.Trim(), Category = Categories.First(x => x.Equals(r.Category, StringComparison.OrdinalIgnoreCase)), Quantity = r.Quantity.Trim(), Amount = r.Amount, ExpenseDate = r.ExpenseDate, Note = r.Note?.Trim() }; }
-    private static ExpenseDto Map(Expense e) => new() { Id=e.Id, Title=e.Title, Category=e.Category, Quantity=e.Quantity, Amount=e.Amount, ExpenseDate=e.ExpenseDate, Note=e.Note };
-}
+public sealed class ExpenseService(AppDbContext db):IExpenseService
+{private static readonly HashSet<string> Cats=new(StringComparer.OrdinalIgnoreCase){"Ingredient","Packaging","Utility","Salary","Other"};public async Task<IReadOnlyList<ExpenseDto>> GetAllAsync(int? m,int? y,string? c,CancellationToken ct){if(m is<1 or>12||y is<2000 or>9999||!string.IsNullOrWhiteSpace(c)&&!Cats.Contains(c))throw new AppException("Bộ lọc không hợp lệ.");var q=db.Expenses.AsNoTracking().AsQueryable();if(m.HasValue)q=q.Where(x=>x.ExpenseDate.Month==m);if(y.HasValue)q=q.Where(x=>x.ExpenseDate.Year==y);if(!string.IsNullOrWhiteSpace(c))q=q.Where(x=>x.Category==Cats.First(a=>a.Equals(c,StringComparison.OrdinalIgnoreCase)));return await q.OrderByDescending(x=>x.ExpenseDate).Select(MapExpr).ToListAsync(ct);}public async Task<ExpenseDto> GetByIdAsync(int id,CancellationToken ct)=>await db.Expenses.AsNoTracking().Where(x=>x.Id==id).Select(MapExpr).FirstOrDefaultAsync(ct)??throw new AppException("Không tìm thấy khoản chi.",404);public async Task<ExpenseDto>CreateAsync(UpsertExpenseDto r,CancellationToken ct){var x=Valid(r);db.Expenses.Add(x);await db.SaveChangesAsync(ct);return Map(x);}public async Task<ExpenseDto>UpdateAsync(int id,UpsertExpenseDto r,CancellationToken ct){var x=await db.Expenses.FirstOrDefaultAsync(x=>x.Id==id,ct)??throw new AppException("Không tìm thấy khoản chi.",404);var v=Valid(r);x.Title=v.Title;x.Category=v.Category;x.Quantity=v.Quantity;x.Amount=v.Amount;x.ExpenseDate=v.ExpenseDate;x.Note=v.Note;await db.SaveChangesAsync(ct);return Map(x);}public async Task DeleteAsync(int id,CancellationToken ct){var x=await db.Expenses.FindAsync(new object[]{id},ct)??throw new AppException("Không tìm thấy khoản chi.",404);db.Expenses.Remove(x);await db.SaveChangesAsync(ct);}private static Expense Valid(UpsertExpenseDto r){if(string.IsNullOrWhiteSpace(r.Title)||!Cats.Contains(r.Category))throw new AppException("Title và Category là bắt buộc.");return new Expense{Title=r.Title.Trim(),Category=Cats.First(x=>x.Equals(r.Category,StringComparison.OrdinalIgnoreCase)),Quantity=r.Quantity.Trim(),Amount=r.Amount,ExpenseDate=r.ExpenseDate,Note=r.Note?.Trim()};}private static ExpenseDto Map(Expense x)=>new(){Id=x.Id,Title=x.Title,Category=x.Category,Quantity=x.Quantity,Amount=x.Amount,ExpenseDate=x.ExpenseDate,Note=x.Note};private static readonly System.Linq.Expressions.Expression<Func<Expense,ExpenseDto>> MapExpr=x=>new ExpenseDto{Id=x.Id,Title=x.Title,Category=x.Category,Quantity=x.Quantity,Amount=x.Amount,ExpenseDate=x.ExpenseDate,Note=x.Note};}
