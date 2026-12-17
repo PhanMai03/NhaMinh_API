@@ -6,7 +6,6 @@ namespace NhaMinh.API.Controllers;
 /// <summary>Quản lý bàn và trạng thái bàn.</summary>
 [ApiController, Authorize]
 [Route("api/tables")]
-[Route("api/admin/tables")]
 public class TablesController : ControllerBase
 {
     private readonly ITableService _service;

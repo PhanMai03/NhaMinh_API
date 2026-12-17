@@ -1,10 +1,4 @@
-using NhaMinh.API.DTOs;
-using NhaMinh.API.Interfaces;
+using Microsoft.EntityFrameworkCore;using NhaMinh.API.Data;using NhaMinh.API.DTOs;using NhaMinh.API.Interfaces;
 namespace NhaMinh.API.Services;
-public sealed class StatisticsService : IStatisticsService
-{
-    private readonly IStatisticsRepository _repository;
-    public StatisticsService(IStatisticsRepository repository) => _repository = repository;
-    public Task<DashboardStatisticsDto> GetAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct)
-    { var from = (fromDate ?? DateTime.Today).Date; var to = (toDate ?? from).Date; if (to < from) throw new AppException("toDate phải lớn hơn hoặc bằng fromDate."); return _repository.GetAsync(from, to.AddDays(1), ct); }
-}
+public sealed class StatisticsService(AppDbContext db):IStatisticsService
+{public async Task<DashboardStatisticsDto> GetAsync(DateTime? f,DateTime? t,CancellationToken ct){var from=(f??DateTime.Today).Date;var to=(t??from).Date;if(to<from)throw new AppException("toDate phải lớn hơn hoặc bằng fromDate.");var end=to.AddDays(1);var orders=await db.Orders.AsNoTracking().Where(x=>!x.IsDeleted&&x.OrderDate>=from&&x.OrderDate<end).ToListAsync(ct);var expenses=await db.Expenses.AsNoTracking().Where(x=>x.ExpenseDate>=from&&x.ExpenseDate<end).ToListAsync(ct);var paid=orders.Where(x=>x.Status!="Cancelled").ToList();var total=paid.Sum(x=>x.TotalAmount);return new DashboardStatisticsDto{TotalRevenue=total,TotalOrders=orders.Count,CancelledOrders=orders.Count(x=>x.Status=="Cancelled"),AverageOrderValue=paid.Count==0?0:total/paid.Count,CashRevenue=paid.Where(x=>x.PaymentMethod=="Cash").Sum(x=>x.TotalAmount),TransferRevenue=paid.Where(x=>x.PaymentMethod=="Transfer").Sum(x=>x.TotalAmount),TotalExpense=expenses.Sum(x=>x.Amount),TotalIngredientCost=expenses.Where(x=>x.Category=="Ingredient").Sum(x=>x.Amount),TotalOperatingCost=expenses.Where(x=>x.Category!="Ingredient").Sum(x=>x.Amount),NetProfit=total-expenses.Sum(x=>x.Amount),DailyRevenues=Enumerable.Range(0,(to-from).Days+1).Select(i=>{var d=from.AddDays(i);return new DailyRevenueDto{Date=d,Revenue=paid.Where(x=>x.OrderDate.Date==d).Sum(x=>x.TotalAmount),Expense=expenses.Where(x=>x.ExpenseDate.Date==d).Sum(x=>x.Amount)};}).ToList()};}}

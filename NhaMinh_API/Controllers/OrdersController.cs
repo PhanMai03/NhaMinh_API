@@ -10,7 +10,6 @@ namespace NhaMinh.API.Controllers;
 /// <summary>Quản lý đơn hàng và đặt món.</summary>
 [ApiController, Authorize]
 [Route("api/orders")]
-[Route("api/admin/orders")]
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _service;
@@ -24,7 +23,8 @@ public class OrdersController : ControllerBase
     public async Task<ActionResult<OrderDto>> Create(CreateOrderDto request, CancellationToken ct)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        return Ok(await _service.CreateOrderAsync(userId, request, ct));
+        var created = await _service.CreateOrderAsync(userId, request, ct);
+        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
     [HttpGet("my")]
@@ -54,7 +54,8 @@ public class OrdersController : ControllerBase
     [HttpPatch("{id:int}/status"), Authorize(Roles = "Admin,Staff,Barista,Server")]
     public async Task<IActionResult> UpdateStatus(int id, UpdateOrderStatusDto request, CancellationToken ct)
     {
-        await _service.UpdateStatusAsync(id, request, ct);
+        var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        await _service.UpdateStatusAsync(id, request, role, ct);
         return NoContent();
     }
 
