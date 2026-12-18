@@ -35,6 +35,8 @@ public class OrderDto
     public string OrderType { get; set; } = "DineIn";
     public DateTime OrderDate { get; set; }
     public decimal TotalAmount { get; set; }
+    public string? VoucherCode { get; set; }
+    public decimal DiscountAmount { get; set; }
     public string Status { get; set; } = "Pending";
     public string PaymentMethod { get; set; } = "Cash";
     public string PaymentStatus { get; set; } = "Unpaid";
@@ -69,6 +71,7 @@ public class CreateOrderDto
     public string? ShippingAddress { get; set; }
     public string? Note { get; set; }
     public bool FromCart { get; set; } = true;
+    public string? VoucherCode { get; set; }
     public List<CreateOrderItemDto> Items { get; set; } = new();
 }
 

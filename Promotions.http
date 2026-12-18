@@ -1,0 +1,72 @@
+@baseUrl = https://localhost:7045
+@token = <admin-or-customer-jwt>
+
+### Public homepage banners
+GET {{baseUrl}}/api/banners
+
+### Admin: all banners
+GET {{baseUrl}}/api/banners/admin
+Authorization: Bearer <admin-jwt>
+
+### Admin: create a banner
+POST {{baseUrl}}/api/banners
+Authorization: Bearer <admin-jwt>
+Content-Type: application/json
+
+{
+  "title": "Khuyến mãi tháng này",
+  "imageUrl": "https://example.com/banner.jpg",
+  "linkUrl": "/promotions",
+  "displayOrder": 1,
+  "isActive": true,
+  "startDate": "2026-12-01T00:00:00+07:00",
+  "endDate": "2026-12-31T23:59:59+07:00"
+}
+
+### Admin: toggle a banner
+PATCH {{baseUrl}}/api/banners/1/active
+Authorization: Bearer <admin-jwt>
+Content-Type: application/json
+
+{ "isActive": false }
+
+### Admin: create a voucher
+POST {{baseUrl}}/api/vouchers
+Authorization: Bearer <admin-jwt>
+Content-Type: application/json
+
+{
+  "code": "WELCOME10",
+  "name": "Giảm 10% đơn đầu tiên",
+  "discountType": "Percentage",
+  "discountValue": 10,
+  "minimumOrderAmount": 50000,
+  "maximumDiscountAmount": 30000,
+  "startDate": "2026-12-01T00:00:00+07:00",
+  "endDate": "2026-12-31T23:59:59+07:00",
+  "usageLimit": 100,
+  "isActive": true
+}
+
+### Checkout: validate a voucher
+POST {{baseUrl}}/api/vouchers/validate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "code": "WELCOME10", "orderAmount": 100000 }
+
+### Checkout: apply a voucher while creating an order
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "orderType": "TakeAway",
+  "paymentMethod": "Cash",
+  "fromCart": true,
+  "voucherCode": "WELCOME10"
+}
+
+### Admin: delete a voucher
+DELETE {{baseUrl}}/api/vouchers/1
+Authorization: Bearer <admin-jwt>

@@ -17,6 +17,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderItemTopping> OrderItemToppings => Set<OrderItemTopping>();
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<Banner> Banners => Set<Banner>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +34,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         Configure<OrderItem>(modelBuilder, "TBL_ORDER_ITEMS");
         Configure<OrderItemTopping>(modelBuilder, "TBL_ORDER_ITEM_TOPPINGS");
         Configure<Expense>(modelBuilder, "EXPENSES");
+        Configure<Banner>(modelBuilder, "TBL_BANNERS");
+        Configure<Voucher>(modelBuilder, "TBL_VOUCHERS");
 
         modelBuilder.Entity<User>().Property(x => x.Id).HasColumnName("ID");
         modelBuilder.Entity<User>().Property(x => x.FullName).HasColumnName("FULL_NAME");
@@ -75,7 +79,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         MapCommon(modelBuilder.Entity<DiningTable>(), ("TableName", "TABLE_NAME"), ("Status", "STATUS"), ("IsActive", "IS_ACTIVE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<CartItem>(), ("UserId", "USER_ID"), ("DrinkId", "DRINK_ID"), ("SizeName", "SIZE_NAME"), ("IceLevel", "ICE_LEVEL"), ("SugarLevel", "SUGAR_LEVEL"), ("Quantity", "QUANTITY"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<CartItemTopping>(), ("CartItemId", "CART_ITEM_ID"), ("ToppingId", "TOPPING_ID"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
-        MapCommon(modelBuilder.Entity<Order>(), ("UserId", "USER_ID"), ("TableId", "TABLE_ID"), ("OrderCode", "ORDER_CODE"), ("OrderType", "ORDER_TYPE"), ("OrderDate", "ORDER_DATE"), ("TotalAmount", "TOTAL_AMOUNT"), ("Status", "STATUS"), ("PaymentMethod", "PAYMENT_METHOD"), ("PaymentStatus", "PAYMENT_STATUS"), ("ReceiverName", "RECEIVER_NAME"), ("ReceiverPhone", "RECEIVER_PHONE"), ("ShippingAddress", "SHIPPING_ADDRESS"), ("Note", "NOTE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
+        MapCommon(modelBuilder.Entity<Order>(), ("UserId", "USER_ID"), ("TableId", "TABLE_ID"), ("OrderCode", "ORDER_CODE"), ("OrderType", "ORDER_TYPE"), ("OrderDate", "ORDER_DATE"), ("TotalAmount", "TOTAL_AMOUNT"), ("VoucherId", "VOUCHER_ID"), ("VoucherCodeSnapshot", "VOUCHER_CODE_SNAPSHOT"), ("DiscountAmount", "DISCOUNT_AMOUNT"), ("Status", "STATUS"), ("PaymentMethod", "PAYMENT_METHOD"), ("PaymentStatus", "PAYMENT_STATUS"), ("ReceiverName", "RECEIVER_NAME"), ("ReceiverPhone", "RECEIVER_PHONE"), ("ShippingAddress", "SHIPPING_ADDRESS"), ("Note", "NOTE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<OrderItem>(), ("OrderId", "ORDER_ID"), ("DrinkId", "DRINK_ID"), ("DrinkNameSnapshot", "DRINK_NAME_SNAPSHOT"), ("SizeName", "SIZE_NAME"), ("IceLevel", "ICE_LEVEL"), ("SugarLevel", "SUGAR_LEVEL"), ("Quantity", "QUANTITY"), ("UnitPrice", "UNIT_PRICE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<OrderItemTopping>(), ("OrderItemId", "ORDER_ITEM_ID"), ("ToppingId", "TOPPING_ID"), ("ToppingNameSnapshot", "TOPPING_NAME_SNAPSHOT"), ("Price", "PRICE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<Expense>(), ("Title", "TITLE"), ("Category", "CATEGORY"), ("Quantity", "QUANTITY"), ("Amount", "AMOUNT"), ("ExpenseDate", "EXPENSE_DATE"), ("Note", "NOTE"));
@@ -84,6 +88,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<OrderItem>().Property(x => x.UnitPrice).HasPrecision(18, 2);
         modelBuilder.Entity<OrderItemTopping>().Property(x => x.Price).HasPrecision(18, 2);
         modelBuilder.Entity<Expense>().Property(x => x.Amount).HasPrecision(18, 2);
+        MapCommon(modelBuilder.Entity<Banner>(), ("Title", "TITLE"), ("ImageUrl", "IMAGE_URL"), ("LinkUrl", "LINK_URL"), ("DisplayOrder", "DISPLAY_ORDER"), ("IsActive", "IS_ACTIVE"), ("StartDate", "START_DATE"), ("EndDate", "END_DATE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
+        MapCommon(modelBuilder.Entity<Voucher>(), ("Code", "CODE"), ("Name", "NAME"), ("DiscountType", "DISCOUNT_TYPE"), ("DiscountValue", "DISCOUNT_VALUE"), ("MinimumOrderAmount", "MINIMUM_ORDER_AMOUNT"), ("MaximumDiscountAmount", "MAXIMUM_DISCOUNT_AMOUNT"), ("StartDate", "START_DATE"), ("EndDate", "END_DATE"), ("UsageLimit", "USAGE_LIMIT"), ("UsedCount", "USED_COUNT"), ("IsActive", "IS_ACTIVE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
+        modelBuilder.Entity<Voucher>().Property(x => x.DiscountValue).HasPrecision(18, 2);
+        modelBuilder.Entity<Voucher>().Property(x => x.MinimumOrderAmount).HasPrecision(18, 2);
+        modelBuilder.Entity<Voucher>().Property(x => x.MaximumDiscountAmount).HasPrecision(18, 2);
     }
 
     private static void Configure<TEntity>(ModelBuilder builder, string table) where TEntity : class
