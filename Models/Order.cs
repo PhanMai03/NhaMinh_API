@@ -9,6 +9,9 @@ namespace NhaMinh.API.Entities
         public string OrderType { get; set; } = "DineIn";
         public DateTime OrderDate { get; set; }
         public decimal TotalAmount { get; set; }
+        public int? VoucherId { get; set; }
+        public string? VoucherCodeSnapshot { get; set; }
+        public decimal DiscountAmount { get; set; }
         public string Status { get; set; } = "Pending";
         public string PaymentMethod { get; set; } = "Cash";
         public string PaymentStatus { get; set; } = "Unpaid";
