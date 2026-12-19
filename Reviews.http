@@ -1,0 +1,17 @@
+@baseUrl = http://localhost:5077
+@token = <customer-jwt>
+
+### Create review - only a Completed order item is accepted
+POST {{baseUrl}}/api/reviews
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "orderId": 1,
+  "orderItemId": 1,
+  "rating": 5,
+  "comment": "Cà phê thơm, phục vụ nhanh."
+}
+
+### Public reviews for a drink
+GET {{baseUrl}}/api/reviews/drinks/1

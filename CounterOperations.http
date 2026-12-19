@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:5077
+@token = <admin-or-staff-jwt>
+@orderId = 1
+@itemId = 1
+@tableId = 2
+@targetOrderId = 2
+
+### Move an active dine-in order to another available table
+PATCH {{baseUrl}}/api/orders/{{orderId}}/table
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tableId": {{tableId}}
+}
+
+### Update item quantity and note
+PATCH {{baseUrl}}/api/orders/{{orderId}}/items/{{itemId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "note": "Ít đá, không đường"
+}
+
+### Cancel one item
+PATCH {{baseUrl}}/api/orders/{{orderId}}/items/{{itemId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "cancelled": true
+}
+
+### Merge the current order into another active dine-in order
+POST {{baseUrl}}/api/orders/{{orderId}}/merge
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "targetOrderId": {{targetOrderId}}
+}
+
+### Split two units into a separate line (for separate preparation or billing)
+POST {{baseUrl}}/api/orders/{{orderId}}/items/{{itemId}}/split
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 1,
+  "note": "Ít đá"
+}
+
+### Cancel one unit of a line item
+POST {{baseUrl}}/api/orders/{{orderId}}/items/{{itemId}}/cancel
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 1
+}
+
+### Compact bill print data
+GET {{baseUrl}}/api/orders/{{orderId}}/print/bill
+Authorization: Bearer {{token}}
+
+### Cup label print data (one label per unit)
+GET {{baseUrl}}/api/orders/{{orderId}}/print/cup-labels
+Authorization: Bearer {{token}}
