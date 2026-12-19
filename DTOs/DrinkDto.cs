@@ -25,6 +25,8 @@ public class DrinkDto
     public decimal BasePrice { get; set; }
     public string? ImageUrl { get; set; }
     public bool IsAvailable { get; set; }
+    public decimal AverageRating { get; set; }
+    public int ReviewCount { get; set; }
     public List<DrinkSizeDto> Sizes { get; set; } = new();
 }
 /// <summary>Dữ liệu lưu món nước.</summary>

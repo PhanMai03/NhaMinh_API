@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<Review> Reviews => Set<Review>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         Configure<Expense>(modelBuilder, "EXPENSES");
         Configure<Banner>(modelBuilder, "TBL_BANNERS");
         Configure<Voucher>(modelBuilder, "TBL_VOUCHERS");
+        Configure<Review>(modelBuilder, "TBL_REVIEWS");
 
         modelBuilder.Entity<User>().Property(x => x.Id).HasColumnName("ID");
         modelBuilder.Entity<User>().Property(x => x.FullName).HasColumnName("FULL_NAME");
@@ -80,7 +82,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         MapCommon(modelBuilder.Entity<CartItem>(), ("UserId", "USER_ID"), ("DrinkId", "DRINK_ID"), ("SizeName", "SIZE_NAME"), ("IceLevel", "ICE_LEVEL"), ("SugarLevel", "SUGAR_LEVEL"), ("Quantity", "QUANTITY"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<CartItemTopping>(), ("CartItemId", "CART_ITEM_ID"), ("ToppingId", "TOPPING_ID"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<Order>(), ("UserId", "USER_ID"), ("TableId", "TABLE_ID"), ("OrderCode", "ORDER_CODE"), ("OrderType", "ORDER_TYPE"), ("OrderDate", "ORDER_DATE"), ("TotalAmount", "TOTAL_AMOUNT"), ("VoucherId", "VOUCHER_ID"), ("VoucherCodeSnapshot", "VOUCHER_CODE_SNAPSHOT"), ("DiscountAmount", "DISCOUNT_AMOUNT"), ("Status", "STATUS"), ("PaymentMethod", "PAYMENT_METHOD"), ("PaymentStatus", "PAYMENT_STATUS"), ("ReceiverName", "RECEIVER_NAME"), ("ReceiverPhone", "RECEIVER_PHONE"), ("ShippingAddress", "SHIPPING_ADDRESS"), ("Note", "NOTE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
-        MapCommon(modelBuilder.Entity<OrderItem>(), ("OrderId", "ORDER_ID"), ("DrinkId", "DRINK_ID"), ("DrinkNameSnapshot", "DRINK_NAME_SNAPSHOT"), ("SizeName", "SIZE_NAME"), ("IceLevel", "ICE_LEVEL"), ("SugarLevel", "SUGAR_LEVEL"), ("Quantity", "QUANTITY"), ("UnitPrice", "UNIT_PRICE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
+        MapCommon(modelBuilder.Entity<OrderItem>(), ("OrderId", "ORDER_ID"), ("DrinkId", "DRINK_ID"), ("DrinkNameSnapshot", "DRINK_NAME_SNAPSHOT"), ("SizeName", "SIZE_NAME"), ("IceLevel", "ICE_LEVEL"), ("SugarLevel", "SUGAR_LEVEL"), ("Note", "NOTE"), ("Quantity", "QUANTITY"), ("UnitPrice", "UNIT_PRICE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<OrderItemTopping>(), ("OrderItemId", "ORDER_ITEM_ID"), ("ToppingId", "TOPPING_ID"), ("ToppingNameSnapshot", "TOPPING_NAME_SNAPSHOT"), ("Price", "PRICE"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsDeleted", "IS_DELETED"));
         MapCommon(modelBuilder.Entity<Expense>(), ("Title", "TITLE"), ("Category", "CATEGORY"), ("Quantity", "QUANTITY"), ("Amount", "AMOUNT"), ("ExpenseDate", "EXPENSE_DATE"), ("Note", "NOTE"));
         modelBuilder.Entity<Topping>().Property(x => x.Price).HasPrecision(18, 2);
@@ -93,6 +95,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<Voucher>().Property(x => x.DiscountValue).HasPrecision(18, 2);
         modelBuilder.Entity<Voucher>().Property(x => x.MinimumOrderAmount).HasPrecision(18, 2);
         modelBuilder.Entity<Voucher>().Property(x => x.MaximumDiscountAmount).HasPrecision(18, 2);
+        MapCommon(modelBuilder.Entity<Review>(), ("OrderId", "ORDER_ID"), ("OrderItemId", "ORDER_ITEM_ID"), ("DrinkId", "DRINK_ID"), ("UserId", "USER_ID"), ("Rating", "RATING"), ("Comment", "COMMENT"), ("CreatedDate", "CREATED_DATE"));
     }
 
     private static void Configure<TEntity>(ModelBuilder builder, string table) where TEntity : class

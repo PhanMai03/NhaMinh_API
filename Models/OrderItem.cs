@@ -9,6 +9,7 @@ namespace NhaMinh.API.Entities
         public string SizeName { get; set; } = string.Empty;
         public string IceLevel { get; set; } = string.Empty;
         public string SugarLevel { get; set; } = string.Empty;
+        public string? Note { get; set; }
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
         public DateTime CreatedDate { get; set; }

@@ -59,6 +59,34 @@ public class OrdersController : ControllerBase
         return NoContent();
     }
 
+    [HttpPatch("{id:int}/table"), Authorize(Roles = "Admin,Staff,Server")]
+    public async Task<ActionResult<OrderDto>> MoveTable(int id, MoveOrderTableDto request, CancellationToken ct)
+        => Ok(await _service.MoveToTableAsync(id, request.TableId, ct));
+
+    [HttpPatch("{orderId:int}/items/{itemId:int}"), Authorize(Roles = "Admin,Staff,Barista,Server")]
+    public async Task<ActionResult<OrderDto>> UpdateItem(int orderId, int itemId, UpdateOrderItemDto request, CancellationToken ct)
+        => Ok(await _service.UpdateItemAsync(orderId, itemId, request, ct));
+
+    [HttpPost("{id:int}/merge"), Authorize(Roles = "Admin,Staff,Server")]
+    public async Task<ActionResult<OrderDto>> Merge(int id, MergeOrderDto request, CancellationToken ct)
+        => Ok(await _service.MergeAsync(id, request.TargetOrderId, ct));
+
+    [HttpPost("{orderId:int}/items/{itemId:int}/split"), Authorize(Roles = "Admin,Staff,Server")]
+    public async Task<ActionResult<OrderDto>> SplitItem(int orderId, int itemId, SplitOrderItemDto request, CancellationToken ct)
+        => Ok(await _service.SplitItemAsync(orderId, itemId, request, ct));
+
+    [HttpPost("{orderId:int}/items/{itemId:int}/cancel"), Authorize(Roles = "Admin,Staff,Barista,Server")]
+    public async Task<ActionResult<OrderDto>> CancelItemQuantity(int orderId, int itemId, CancelOrderItemQuantityDto request, CancellationToken ct)
+        => Ok(await _service.CancelItemQuantityAsync(orderId, itemId, request, ct));
+
+    [HttpGet("{id:int}/print/bill"), Authorize(Roles = "Admin,Staff,Server")]
+    public async Task<ActionResult<OrderBillPrintDto>> PrintBill(int id, CancellationToken ct)
+        => Ok(await _service.GetBillPrintAsync(id, ct));
+
+    [HttpGet("{id:int}/print/cup-labels"), Authorize(Roles = "Admin,Staff,Barista,Server")]
+    public async Task<ActionResult<IReadOnlyList<CupLabelPrintDto>>> PrintCupLabels(int id, CancellationToken ct)
+        => Ok(await _service.GetCupLabelsPrintAsync(id, ct));
+
     private bool TryGetUserId(out int userId)
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
