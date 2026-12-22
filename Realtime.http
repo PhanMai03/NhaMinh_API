@@ -1,0 +1,23 @@
+@baseUrl = http://localhost:5077
+@token = <jwt>
+
+### Customer creates/gets the support conversation
+POST {{baseUrl}}/api/chat/conversation
+Authorization: Bearer {{token}}
+
+### List conversations (all for staff, own for customer)
+GET {{baseUrl}}/api/chat/conversations
+Authorization: Bearer {{token}}
+
+### Read messages
+GET {{baseUrl}}/api/chat/conversations/1/messages
+Authorization: Bearer {{token}}
+
+### Send a message (also broadcast by SignalR as ChatMessageReceived)
+POST {{baseUrl}}/api/chat/conversations/1/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Xin chào, tôi cần hỗ trợ đơn hàng."
+}

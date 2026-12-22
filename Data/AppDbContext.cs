@@ -20,6 +20,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +40,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         Configure<Banner>(modelBuilder, "TBL_BANNERS");
         Configure<Voucher>(modelBuilder, "TBL_VOUCHERS");
         Configure<Review>(modelBuilder, "TBL_REVIEWS");
+        Configure<ChatConversation>(modelBuilder, "TBL_CHAT_CONVERSATIONS");
+        Configure<ChatMessage>(modelBuilder, "TBL_CHAT_MESSAGES");
 
         modelBuilder.Entity<User>().Property(x => x.Id).HasColumnName("ID");
         modelBuilder.Entity<User>().Property(x => x.FullName).HasColumnName("FULL_NAME");
@@ -96,6 +100,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<Voucher>().Property(x => x.MinimumOrderAmount).HasPrecision(18, 2);
         modelBuilder.Entity<Voucher>().Property(x => x.MaximumDiscountAmount).HasPrecision(18, 2);
         MapCommon(modelBuilder.Entity<Review>(), ("OrderId", "ORDER_ID"), ("OrderItemId", "ORDER_ITEM_ID"), ("DrinkId", "DRINK_ID"), ("UserId", "USER_ID"), ("Rating", "RATING"), ("Comment", "COMMENT"), ("CreatedDate", "CREATED_DATE"));
+        MapCommon(modelBuilder.Entity<ChatConversation>(), ("CustomerId", "CUSTOMER_ID"), ("StaffId", "STAFF_ID"), ("CreatedDate", "CREATED_DATE"), ("UpdatedDate", "UPDATED_DATE"), ("IsClosed", "IS_CLOSED"));
+        MapCommon(modelBuilder.Entity<ChatMessage>(), ("ConversationId", "CONVERSATION_ID"), ("SenderId", "SENDER_ID"), ("Content", "CONTENT"), ("SentAt", "SENT_AT"), ("IsRead", "IS_READ"));
+        modelBuilder.Entity<ChatMessage>().Property(x => x.Id).ValueGeneratedOnAdd();
     }
 
     private static void Configure<TEntity>(ModelBuilder builder, string table) where TEntity : class
