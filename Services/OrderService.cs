@@ -1,13 +1,15 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.SignalR;
 using NhaMinh.API.Constants;
 using NhaMinh.API.Data;
 using NhaMinh.API.DTOs;
 using NhaMinh.API.Entities;
 using NhaMinh.API.Interfaces;
+using NhaMinh.API.Hubs;
 
 namespace NhaMinh.API.Services;
 
-public sealed class OrderService(AppDbContext db, IVoucherService voucherService) : IOrderService
+public sealed class OrderService(AppDbContext db, IVoucherService voucherService, IHubContext<RealtimeHub> hub) : IOrderService
 {
     private static readonly HashSet<string> Types = new(StringComparer.OrdinalIgnoreCase) { "DineIn", "TakeAway", "Delivery" };
     private static readonly HashSet<string> Statuses = new(StringComparer.OrdinalIgnoreCase) { "Pending", "Preparing", "Ready", "Completed", "Cancelled" };
@@ -40,7 +42,12 @@ public sealed class OrderService(AppDbContext db, IVoucherService voucherService
         if (order.TableId.HasValue) { var table = await db.Tables.FindAsync(new object[] { order.TableId.Value }, ct); if (table is not null) table.Status = "Occupied"; }
         await db.SaveChangesAsync(ct);
         if (r.FromCart) { var cart = await db.CartItems.Where(x => x.UserId == uid && !x.IsDeleted).ToListAsync(ct); foreach (var x in cart) x.IsDeleted = true; await db.SaveChangesAsync(ct); }
-        await transaction.CommitAsync(ct); return await GetByIdAsync(order.Id, uid, "Admin", ct);
+        await transaction.CommitAsync(ct);
+        var created = await GetByIdAsync(order.Id, uid, "Admin", ct);
+        await hub.Clients.Group("employees").SendAsync("OrderCreated", created, ct);
+        if (created.UserId is int customerId)
+            await hub.Clients.Group(RealtimeHub.UserGroup(customerId)).SendAsync("OrderUpdated", created, ct);
+        return created;
     }
 
     public Task<IReadOnlyList<OrderDto>> GetMyOrdersAsync(int uid, CancellationToken ct) => List(null, uid, false, ct);
@@ -49,7 +56,7 @@ public sealed class OrderService(AppDbContext db, IVoucherService voucherService
     public async Task<OrderDto> GetByIdAsync(int id, int uid, string role, CancellationToken ct)
     { var o = await db.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct) ?? throw new AppException("Không tìm thấy đơn hàng.", 404); if (!RoleCodes.IsEmployee(role) && o.UserId != uid) throw new AppException("Bạn không có quyền xem đơn hàng này.", 403); return await Map(o, ct); }
 
-    public async Task UpdateStatusAsync(int id, UpdateOrderStatusDto r, string requesterRole, CancellationToken ct)
+    public async Task<OrderDto> UpdateStatusAsync(int id, UpdateOrderStatusDto r, string requesterRole, CancellationToken ct)
     {
         if (!Statuses.Contains(r.Status)) throw new AppException("Trạng thái đơn hàng không hợp lệ.");
         var o = await db.Orders.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct) ?? throw new AppException("Không tìm thấy đơn hàng.", 404);
@@ -57,6 +64,11 @@ public sealed class OrderService(AppDbContext db, IVoucherService voucherService
         o.Status = Statuses.First(x => x.Equals(r.Status, StringComparison.OrdinalIgnoreCase)); if (!string.IsNullOrWhiteSpace(r.PaymentStatus)) o.PaymentStatus = r.PaymentStatus;
         if (o.TableId.HasValue && (o.Status == "Completed" || o.Status == "Cancelled")) { var t = await db.Tables.FindAsync(new object[] { o.TableId.Value }, ct); if (t is not null) t.Status = "Available"; }
         await db.SaveChangesAsync(ct);
+        var updated = await GetByIdAsync(id, o.UserId ?? 0, requesterRole, ct);
+        await hub.Clients.Group("employees").SendAsync("OrderStatusChanged", updated, ct);
+        if (o.UserId is int customerId)
+            await hub.Clients.Group(RealtimeHub.UserGroup(customerId)).SendAsync("OrderStatusChanged", updated, ct);
+        return updated;
     }
 
     public async Task<OrderDto> MoveToTableAsync(int orderId, int tableId, CancellationToken ct)

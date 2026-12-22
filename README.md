@@ -13,12 +13,14 @@ Backend REST API cho hệ thống quản lý và bán đồ uống Nha Minh. API
 - Voucher theo phần trăm hoặc số tiền cố định, có điều kiện đơn tối thiểu, hạn dùng, giới hạn lượt dùng và kiểm tra khi checkout.
 - Dashboard doanh thu, chi phí, số đơn và lợi nhuận cho Admin.
 - Đánh giá 1–5 sao và bình luận cho món trong đơn đã hoàn thành.
+- Real-time có xác thực bằng SignalR tại `/hubs/realtime`: chat 1–1, thông báo đơn mới cho nhân viên và cập nhật trạng thái đơn cho khách hàng.
 
 ## Công nghệ sử dụng
 
 - **Runtime/framework:** .NET SDK `10.0.403`, ASP.NET Core Web API, target framework `net10.0`.
 - **ORM/database:** Entity Framework Core `10.0.x`, SQL Server.
 - **Authentication:** JWT Bearer và `BCrypt.Net-Next 4.2.0`.
+- **Real-time:** ASP.NET Core SignalR, JWT được truyền qua `access_token` khi WebSocket kết nối.
 - **API documentation:** Swashbuckle.AspNetCore `11.0.1`.
 - **Project format:** SDK-style `.csproj`, solution file `NhaMinh_API.slnx`.
 
@@ -108,6 +110,7 @@ sqlcmd -S DESKTOP-NVQERFI -d NhaMinhDB -E -C -b -i .\Database\create_counter_ope
 sqlcmd -S DESKTOP-NVQERFI -d NhaMinhDB -E -C -b -i .\Database\create_reviews.sql
 sqlcmd -S DESKTOP-NVQERFI -d NhaMinhDB -E -C -b -i .\Database\seed.sql
 sqlcmd -S DESKTOP-NVQERFI -d NhaMinhDB -E -C -b -i .\Database\seed_promotions.sql
+sqlcmd -S DESKTOP-NVQERFI -d NhaMinhDB -E -C -b -i .\Database\create_chat.sql
 ```
 
 Nếu SQL Server hoặc phương thức xác thực khác với cấu hình hiện tại, thay `-S`, `-E` và giá trị connection string tương ứng. Các script promotion, counter operation và review cần được chạy sau khi schema nền liên quan đã tồn tại.

@@ -55,8 +55,7 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> UpdateStatus(int id, UpdateOrderStatusDto request, CancellationToken ct)
     {
         var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
-        await _service.UpdateStatusAsync(id, request, role, ct);
-        return NoContent();
+        return Ok(await _service.UpdateStatusAsync(id, request, role, ct));
     }
 
     [HttpPatch("{id:int}/table"), Authorize(Roles = "Admin,Staff,Server")]
